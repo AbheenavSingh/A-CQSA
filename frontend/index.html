@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A-CQSA | AI Security Auditor</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+    <div class="background-glow"></div>
+
+    <div class="app-container">
+        <header>
+            <div class="logo">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span>A-CQSA</span>
+            </div>
+            <div class="header-actions">
+                <button class="nav-btn" onclick="toggleChat()"><i class="fa-solid fa-robot"></i> AI Chat</button>
+                <button class="nav-btn" onclick="toggleHistory()"><i class="fa-solid fa-history"></i> History</button>
+                <button class="nav-btn compare-btn" onclick="runCompare()"><i class="fa-solid fa-chart-column"></i>
+                    Compare</button>
+                <div class="status-badge" id="api-status">
+                    <span class="dot"></span>
+                    <span class="text">Connecting...</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- History Modal -->
+        <div id="history-modal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2><i class="fa-solid fa-clock-rotate-left"></i> Audit History</h2>
+                    <button class="close-btn" onclick="toggleHistory()">&times;</button>
+                </div>
+                <div id="history-list" class="history-list"></div>
+            </div>
+        </div>
+
+        <!-- Compare Modal -->
+        <div id="compare-modal" class="modal hidden">
+            <div class="modal-content wide-modal">
+                <div class="modal-header">
+                    <h2><i class="fa-solid fa-chart-column"></i> Performance Comparison</h2>
+                    <button class="close-btn" onclick="toggleCompare()">&times;</button>
+                </div>
+                <div id="compare-content">
+                    <p class="compare-hint">Paste code in the editor and click Compare to see Tools-only vs AI-enhanced
+                        results side by side.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Chat Modal -->
+        <div id="chat-modal" class="modal hidden">
+            <div class="modal-content chat-modal">
+                <div class="modal-header">
+                    <h2><i class="fa-solid fa-robot"></i> AI Security Assistant</h2>
+                    <button class="close-btn" onclick="toggleChat()">&times;</button>
+                </div>
+                <div id="chat-messages" class="chat-messages">
+                    <div class="chat-bubble ai">
+                        Hi! I'm your AI Security Assistant. Ask me anything about vulnerabilities, secure coding, or how
+                        to fix security issues.
+                    </div>
+                </div>
+                <div class="chat-input-area">
+                    <input type="text" id="chat-input" placeholder="Ask about security..."
+                        onkeypress="if(event.key==='Enter') sendChat()">
+                    <button onclick="sendChat()"><i class="fa-solid fa-paper-plane"></i></button>
+                </div>
+                <div class="chat-suggestions">
+                    <button onclick="askSuggested('How do I prevent SQL injection?')">SQL Injection</button>
+                    <button onclick="askSuggested('How to fix XSS vulnerabilities?')">XSS Prevention</button>
+                    <button onclick="askSuggested('Best practices for storing passwords?')">Password Security</button>
+                    <button onclick="askSuggested('How to avoid hardcoded secrets?')">Secret Management</button>
+                </div>
+            </div>
+        </div>
+
+        <main>
+            <section class="input-section">
+                <div class="tabs">
+                    <button class="tab-btn active" onclick="switchTab('snippet')"><i class="fa-solid fa-code"></i> Code
+                        Snippet</button>
+                    <button class="tab-btn" onclick="switchTab('repo')"><i class="fa-brands fa-github"></i> Repository
+                        URL</button>
+                </div>
+
+                <div class="input-wrapper" id="snippet-input">
+                    <textarea id="code-editor" placeholder="Paste your code here to analyze..."
+                        oninput="autoDetectLanguage()"></textarea>
+                    <div class="editor-footer">
+                        <select id="language-select">
+                            <option value="python">Python</option>
+                            <option value="javascript">JavaScript</option>
+                            <option value="java">Java</option>
+                            <option value="cpp">C++</option>
+                            <option value="go">Go</option>
+                        </select>
+                        <span id="auto-detect-badge" class="auto-detect-badge hidden"><i
+                                class="fa-solid fa-wand-magic-sparkles"></i> Auto-detected</span>
+                        <span id="char-count">0 chars</span>
+                    </div>
+                </div>
+
+                <div class="input-wrapper hidden" id="repo-input">
+                    <input type="text" id="repo-url" placeholder="https://github.com/username/repository">
+                    <p class="hint">Supports public git repositories.</p>
+                </div>
+
+                <div class="actions">
+                    <label class="toggle">
+                        <input type="checkbox" id="ai-toggle" checked>
+                        <span class="slider"></span>
+                        <span class="label-text">Enable Gemini AI Audit</span>
+                    </label>
+                    <button id="scan-btn" onclick="startScan()">
+                        <i class="fa-solid fa-radar"></i> Start Security Scan
+                    </button>
+                </div>
+            </section>
+
+            <section class="output-section hidden" id="output-section">
+                <div class="loader hidden" id="loader">
+                    <div class="progress-wrap">
+                        <div class="progress-label">
+                            <span id="loading-text">Initializing...</span>
+                            <span id="progress-pct">0%</span>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" id="progress-bar-fill"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="results-container" class="hidden">
+                    <div class="result-header">
+                        <h2>Scan Results</h2>
+                        <div class="result-actions">
+                            <button class="export-btn" onclick="downloadReport('json')"><i
+                                    class="fa-solid fa-file-code"></i> JSON</button>
+                            <button class="export-btn" onclick="downloadReport('html')"><i
+                                    class="fa-solid fa-file-lines"></i> HTML Report</button>
+                        </div>
+                    </div>
+
+                    <!-- Security Score + Severity Cards Row -->
+                    <div class="metrics-row">
+                        <div class="score-gauge">
+                            <div class="gauge-circle" id="score-gauge">
+                                <span class="gauge-value" id="score-value">0</span>
+                                <span class="gauge-label">Security Score</span>
+                            </div>
+                        </div>
+                        <div class="summary-cards">
+                            <div class="card high">
+                                <h3>High Severity</h3>
+                                <span id="count-high">0</span>
+                            </div>
+                            <div class="card medium">
+                                <h3>Medium</h3>
+                                <span id="count-medium">0</span>
+                            </div>
+                            <div class="card low">
+                                <h3>Low/Info</h3>
+                                <span id="count-low">0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <canvas id="severity-chart"></canvas>
+                    </div>
+
+                    <!-- ═══ INNOVATION: OWASP Radar + Risk Dashboard ═══ -->
+                    <div class="innovation-dashboard">
+                        <div class="dash-panel">
+                            <h3><i class="fa-solid fa-radar"></i> OWASP Top 10 Mapping</h3>
+                            <canvas id="owasp-radar" height="280"></canvas>
+                        </div>
+                        <div class="dash-panel">
+                            <h3><i class="fa-solid fa-fire"></i> Top Risky Files</h3>
+                            <div id="top-risky-files" class="top-list"></div>
+                        </div>
+                        <div class="dash-panel">
+                            <h3><i class="fa-solid fa-bolt"></i> Urgent Issues</h3>
+                            <div id="top-urgent-issues" class="top-list"></div>
+                        </div>
+                    </div>
+
+                    <!-- ═══ INNOVATION: Security Trend Chart ═══ -->
+                    <div class="trend-section">
+                        <h3><i class="fa-solid fa-chart-line"></i> Security Score Trend</h3>
+                        <canvas id="trend-chart" height="200"></canvas>
+                    </div>
+
+                    <!-- ═══ INNOVATION: FP Learning Stats ═══ -->
+                    <div class="fp-stats-section hidden" id="fp-stats-section">
+                        <h3><i class="fa-solid fa-brain"></i> False Positive Learning</h3>
+                        <div class="fp-stats-grid" id="fp-stats-grid"></div>
+                    </div>
+
+                    <!-- File Risk Map -->
+                    <div id="file-risk-section" class="file-risk-section hidden">
+                        <h2><i class="fa-solid fa-folder-tree"></i> File Risk Map</h2>
+                        <div id="file-risk-tree" class="file-risk-tree"></div>
+                    </div>
+
+                    <div class="detailed-results">
+                        <h2><i class="fa-solid fa-bug"></i> Vulnerabilities Found</h2>
+                        <div id="issues-list" class="issues-list"></div>
+                    </div>
+
+                    <div class="ai-analysis">
+                        <div class="ai-header">
+                            <h2><i class="fa-solid fa-robot"></i> Gemini AI Insights</h2>
+                            <span class="badge ai">Generative AI</span>
+                        </div>
+                        <div id="ai-content" class="markdown-body"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Auto-Fix Modal -->
+    <div id="fix-modal" class="modal hidden">
+        <div class="modal-content wide-modal">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-wand-magic-sparkles"></i> AI Auto-Fix</h2>
+                <button class="close-btn" onclick="closeFix()">&times;</button>
+            </div>
+            <div id="fix-content">
+                <p class="compare-hint">Generating secure fix...</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/script.js"></script>
+</body>
+
+</html>

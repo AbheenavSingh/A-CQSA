@@ -1,0 +1,82 @@
+# ─── Python ───────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+*.so
+
+# ─── Virtual Environment ───────────────────────────────────
+venv/
+env/
+.venv/
+.env/
+ENV/
+
+# ─── Environment / Secrets ────────────────────────────────
+.env
+.env.local
+.env.*.local
+*.env
+
+# ─── Database Files ───────────────────────────────────────
+*.db
+*.sqlite
+*.sqlite3
+sql_app.db
+
+# ─── Test & Coverage ──────────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+*.xml
+coverage.xml
+nosetests.xml
+test-results/
+
+# ─── Build / Dist ─────────────────────────────────────────
+dist/
+build/
+*.egg-info/
+*.egg
+MANIFEST
+
+# ─── IDE / Editor ─────────────────────────────────────────
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ─── Logs & Temp Output ───────────────────────────────────
+*.log
+*.txt
+logs/
+js_scan_output.txt
+js_scan_output_v2.txt
+
+# ─── Scanner Output / Temp Files ──────────────────────────
+semgrep_output/
+bandit_output/
+tmp/
+temp/
+*.tmp
+
+# ─── Node (Frontend tooling, if ever added) ───────────────
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# ─── Docker ───────────────────────────────────────────────
+.dockerignore
+
+# ─── OS Files ─────────────────────────────────────────────
+.DS_Store
+ehthumbs.db
+desktop.ini
